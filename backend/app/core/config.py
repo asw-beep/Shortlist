@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 7
     password_reset_minutes: int = 30
+    # Signup is open. Set true to accept only invite holders again (spam sign-ups, LLM quota).
+    registration_requires_invite: bool = False
     # Where reset emails and digest links land: the frontend.
     frontend_url: str = "http://localhost:5173"
     # Signs the one-click links in digest emails (HMAC-SHA256).

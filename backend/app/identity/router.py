@@ -85,13 +85,14 @@ users_router = APIRouter(prefix="/users", tags=["users"])
 
 
 @auth_router.post("/register", status_code=status.HTTP_201_CREATED, response_model=UserOut)
-def register(body: RegisterIn, db: DbSession) -> User:
+def register(body: RegisterIn, db: DbSession, settings: AppSettings) -> User:
     return service.register(
         db,
         email=body.email,
         password=body.password.get_secret_value(),
         full_name=body.full_name,
-        invite_code=body.invite_code,
+        invite_code=body.invite_code or None,
+        invite_required=settings.registration_requires_invite,
     )
 
 

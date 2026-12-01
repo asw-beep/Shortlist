@@ -36,9 +36,10 @@ class RegisterIn(RequestModel):
     email: Email
     password: NewPassword
     full_name: FullName
-    invite_code: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
-    ]
+    # Optional while signup is open; blank counts as none. Still checked when given.
+    invite_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)] | None = (
+        None
+    )
 
 
 class LoginIn(RequestModel):

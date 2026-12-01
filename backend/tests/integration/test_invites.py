@@ -1,4 +1,6 @@
-"""Signup needs an invite code, and each code works once."""
+"""Signup is open by default. An invite code is optional, and each code works once.
+
+REGISTRATION_REQUIRES_INVITE=true closes signup to invite holders again (abuse, quota)."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,8 +25,23 @@ def test_create_invites_makes_unique_codes(db: Session) -> None:
     assert len(set(codes)) == 5 and all(len(c) >= 12 for c in codes)
 
 
-def test_register_without_invite_is_422(api: TestClient) -> None:
-    assert api.post(REGISTER, json=body()).status_code == 422
+def test_register_without_invite_is_open_by_default(api: TestClient) -> None:
+    assert api.post(REGISTER, json=body()).status_code == 201
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+def test_a_blank_invite_code_counts_as_none(api: TestClient, blank: str) -> None:
+    assert api.post(REGISTER, json=body(invite_code=blank)).status_code == 201
+
+
+def test_register_without_invite_is_400_when_invites_are_required(api: TestClient) -> None:
+    settings = api.app.state.settings
+    api.app.state.settings = settings.model_copy(update={"registration_requires_invite": True})
+
+    response = api.post(REGISTER, json=body())
+
+    assert response.status_code == 400 and problem_code(response) == "invite-required"
+    assert api.post(REGISTER, json=body(invite_code=new_invite(api))).status_code == 201
 
 
 def test_register_with_unknown_invite_is_400(api: TestClient) -> None:

@@ -30,6 +30,12 @@ def test_smoke_passes_and_cleans_up(smoke_api: TestClient, db: Session) -> None:
     assert db.scalar(select(func.count()).select_from(User)) == users_before  # smoke user deleted
 
 
+def test_smoke_passes_without_an_invite(smoke_api: TestClient, db: Session) -> None:
+    # Signup is open by default, so the post-deploy check needs no invite either.
+    job(db, "Python Backend Intern")
+    assert smoke.main(["--base-url", "http://testserver"], client=smoke_api) == 0
+
+
 def test_smoke_fails_with_a_bad_invite(smoke_api: TestClient, capsys) -> None:
     argv = ["--base-url", "http://testserver", "--invite", "not-a-code"]
     assert smoke.main(argv, client=smoke_api) == 1

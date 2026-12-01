@@ -46,3 +46,11 @@ class InvalidInviteError(AppError):
     status = 400
     code = "invalid-invite"
     title = "This invite code is invalid or already used"
+
+
+class InviteRequiredError(AppError):
+    """Signup is closed to invite holders (REGISTRATION_REQUIRES_INVITE) and none was given."""
+
+    status = 400
+    code = "invite-required"
+    title = "Signing up needs an invite code right now"

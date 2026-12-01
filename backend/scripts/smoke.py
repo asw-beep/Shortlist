@@ -1,11 +1,11 @@
 """Check a deployment end to end, the way a student would use it.
 
-    uv run python -m scripts.smoke --base-url https://shortlist.pages.dev --invite CODE
+    uv run python -m scripts.smoke --base-url https://shortlist.pages.dev [--invite CODE]
 
-Health, register (spends the invite), log in, save a profile, load the feed and the status
-page, then delete the smoke account. Prints one line per step; exits non-zero on the first
-failure. Point it at the Pages domain to test the proxy too. The first request may take a
-minute while the free API host wakes.
+Health, the public listings, register (spends the invite, if one is given), log in, save a
+profile, load the feed and the status page, then delete the smoke account. Prints one line
+per step; exits non-zero on the first failure. Point it at the Pages domain to test the proxy
+too. The first request may take a minute while the free API host wakes.
 """
 
 import argparse
@@ -31,13 +31,18 @@ def expect(response: httpx.Response, status: int, step: str) -> httpx.Response:
     return response
 
 
-def run(client: httpx.Client, base: str, invite: str, say: Callable[[str], None]) -> None:
+def run(client: httpx.Client, base: str, invite: str | None, say: Callable[[str], None]) -> None:
     api = f"{base.rstrip('/')}/api/v1"
     expect(client.get(f"{api}/health"), 200, "health")
     say("ok   health")
 
+    listings = expect(client.get(f"{api}/listings", params={"limit": 5}), 200, "listings").json()
+    say(f"ok   listings: {listings['total']} open roles, no login")
+
     email = f"smoke-{uuid.uuid4().hex[:10]}@example.com"
-    body = {"email": email, "password": PASSWORD, "full_name": "Smoke Test", "invite_code": invite}
+    body = {"email": email, "password": PASSWORD, "full_name": "Smoke Test"}
+    if invite:  # only needed when the API requires invites (REGISTRATION_REQUIRES_INVITE)
+        body["invite_code"] = invite
     expect(client.post(f"{api}/auth/register", json=body), 201, "register")
     say(f"ok   register {email}")
 
@@ -68,7 +73,7 @@ def run(client: httpx.Client, base: str, invite: str, say: Callable[[str], None]
 def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base-url", required=True, help="the Pages domain, or the API origin")
-    parser.add_argument("--invite", required=True, help="an unused invite code")
+    parser.add_argument("--invite", help="an unused invite code, if signup requires one")
     args = parser.parse_args(argv)
 
     own_client = client is None

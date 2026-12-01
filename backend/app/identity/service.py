@@ -32,6 +32,7 @@ from app.identity.errors import (
     InvalidInviteError,
     InvalidRefreshTokenError,
     InvalidResetTokenError,
+    InviteRequiredError,
     WrongPasswordError,
 )
 from app.identity.models import AccountStatus, Invite, PasswordResetToken, RefreshToken, User
@@ -52,14 +53,30 @@ class IssuedTokens:
 # ---------------------------------------------------------------- accounts
 
 
-def register(db: Session, *, email: str, password: str, full_name: str, invite_code: str) -> User:
-    # Lock the invite row: two sign-ups racing on one code wait here, and the second finds
-    # it used. If anything below fails, the request rolls back and the code stays unused.
-    invite = db.scalar(
-        select(Invite).where(Invite.code == invite_code, Invite.used_at.is_(None)).with_for_update()
-    )
-    if invite is None:
-        raise InvalidInviteError()
+def register(
+    db: Session,
+    *,
+    email: str,
+    password: str,
+    full_name: str,
+    invite_code: str | None,
+    invite_required: bool,
+) -> User:
+    """Create an account. Signup is open unless `invite_required`; a code that is given is
+    always checked and spent, so old invite links keep working."""
+    invite = None
+    if invite_code:
+        # Lock the invite row: two sign-ups racing on one code wait here, and the second finds
+        # it used. If anything below fails, the request rolls back and the code stays unused.
+        invite = db.scalar(
+            select(Invite)
+            .where(Invite.code == invite_code, Invite.used_at.is_(None))
+            .with_for_update()
+        )
+        if invite is None:
+            raise InvalidInviteError()
+    elif invite_required:
+        raise InviteRequiredError()
     user = User(email=email, password_hash=hash_password(password), full_name=full_name)
     db.add(user)
     try:
@@ -70,8 +87,9 @@ def register(db: Session, *, email: str, password: str, full_name: str, invite_c
         if violated_constraint(exc) == "uq_users_email":
             raise EmailTakenError() from exc
         raise
-    invite.used_by, invite.used_at = user.id, func.now()
-    log.info("auth.registered", user_id=str(user.id))
+    if invite is not None:
+        invite.used_by, invite.used_at = user.id, func.now()
+    log.info("auth.registered", user_id=str(user.id), invited=invite is not None)
     return user
 
 

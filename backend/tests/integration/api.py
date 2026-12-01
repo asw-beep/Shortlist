@@ -30,7 +30,7 @@ def new_invite(client: TestClient) -> str:
 
 
 def register(client: TestClient, email: str | None = None, **fields: Any) -> dict[str, Any]:
-    fields.setdefault("invite_code", new_invite(client))
+    """Sign up through the API. Signup is open, so no invite unless the test passes one."""
     body = {"email": email or new_email(), "password": PASSWORD, "full_name": "Asha Menon"}
     response = client.post("/api/v1/auth/register", json=body | fields)
     assert response.status_code == 201, response.text
