@@ -6,7 +6,7 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { ApiError } from "./api/problem";
 import { AuthProvider } from "./auth/AuthProvider";
-import { WakeGate } from "./components/WakeGate";
+import { ApiWakeProvider } from "./components/WakeGate";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,12 +22,13 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        {/* The session restore below calls the API, so wait until the API is awake. */}
-        <WakeGate>
+        {/* Polls until the API is awake. The session restore waits for it, and so do all
+            pages but the public home page, which shows at once. */}
+        <ApiWakeProvider>
           <AuthProvider>
             <App />
           </AuthProvider>
-        </WakeGate>
+        </ApiWakeProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

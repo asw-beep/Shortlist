@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useMemo, useSyncExternalStore }
 import type { ReactNode } from "react";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
+import { useApiAwake } from "../components/WakeGate";
 import { getAccessToken, onAccessTokenChange, refreshAccessToken, setAccessToken } from "./session";
 
 export type User = components["schemas"]["UserOut"];
@@ -33,12 +34,15 @@ export function fetchMe(): Promise<User> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const token = useSyncExternalStore(onAccessTokenChange, getAccessToken);
+  const awake = useApiAwake();
 
   // A query, not an effect: React's development double-render would otherwise send two
-  // refreshes with one cookie, which the server reads as a stolen token.
+  // refreshes with one cookie, which the server reads as a stolen token. It waits for the API
+  // to wake (status stays "loading"): refresh is a POST, which the proxy never retries.
   const restore = useQuery({
     queryKey: ["session-restore"],
     queryFn: refreshAccessToken,
+    enabled: awake,
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,

@@ -157,6 +157,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/listings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Listings */
+    get: operations["listings_api_v1_listings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/postings/{posting_id}/feedback": {
     parameters: {
       query?: never;
@@ -419,6 +436,40 @@ export interface components {
       /** P95 */
       p95: number | null;
     };
+    /** ListingOut */
+    ListingOut: {
+      /** City */
+      city: string | null;
+      /** Company */
+      company: string;
+      /**
+       * First Seen At
+       * Format: date-time
+       */
+      first_seen_at: string;
+      /**
+       * Posting Id
+       * Format: uuid
+       */
+      posting_id: string;
+      /** Remote Scope */
+      remote_scope: string;
+      /** Seniority */
+      seniority: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+    };
+    /** ListingsOut */
+    ListingsOut: {
+      /** Items */
+      items: components["schemas"]["ListingOut"][];
+      /** Refreshed At */
+      refreshed_at: string | null;
+      /** Total */
+      total: number;
+    };
     /** LoginIn */
     LoginIn: {
       /**
@@ -576,7 +627,7 @@ export interface components {
       /** Full Name */
       full_name: string;
       /** Invite Code */
-      invite_code: string;
+      invite_code?: string | null;
       /** Password */
       password: string;
     };
@@ -960,6 +1011,37 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listings_api_v1_listings_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListingsOut"];
         };
       };
       /** @description Validation Error */

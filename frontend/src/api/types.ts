@@ -11,3 +11,5 @@ export type ProfileOut = Schemas["ProfileOut"];
 export type ProfileDraft = Schemas["ProfileDraft"];
 export type SkillIn = Schemas["SkillIn"];
 export type FeedbackKind = Schemas["FeedbackIn"]["kind"];
+export type Listing = Schemas["ListingOut"];
+export type Listings = Schemas["ListingsOut"];

@@ -1,12 +1,4 @@
-import { Link, Navigate } from "react-router";
-import { useAuth } from "../auth/AuthProvider";
-
-export function HomeRedirect() {
-  const { status } = useAuth();
-  if (status === "signed-in") return <Navigate to="/feed" replace />;
-  if (status === "signed-out") return <Navigate to="/login" replace />;
-  return null;
-}
+import { Link } from "react-router";
 
 export function ApiUnavailablePage() {
   return (

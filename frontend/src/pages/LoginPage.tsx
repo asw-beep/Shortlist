@@ -65,7 +65,7 @@ export function LoginPage() {
         <Link to="/forgot-password">Forgot your password?</Link>
       </p>
       <p className="muted">
-        Have an invite code? <Link to="/register">Create your account</Link>
+        New here? <Link to="/register">Create your account</Link>
       </p>
     </section>
   );

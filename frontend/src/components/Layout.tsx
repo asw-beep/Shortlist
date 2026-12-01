@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
-import { Link, NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { setLoginNotice } from "../auth/loginNotice";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { status, user, logOut } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // While the session is still being checked, only the home page offers Log in: elsewhere a
+  // returning student would see it flash before their own links appear.
+  const showGuestLinks =
+    status === "signed-out" ||
+    status === "unavailable" ||
+    (status === "loading" && pathname === "/");
 
   async function handleLogOut() {
     setLoginNotice("You're logged out.");
@@ -34,10 +41,10 @@ export function Layout({ children }: { children: ReactNode }) {
               </button>
             </div>
           )}
-          {status === "signed-out" && (
+          {showGuestLinks && (
             <div className="segments">
               <NavLink to="/login">Log in</NavLink>
-              <NavLink to="/register">Join with an invite</NavLink>
+              <NavLink to="/register">Create account</NavLink>
             </div>
           )}
         </nav>

@@ -759,6 +759,73 @@ input[type="file"]::file-selector-button {
   margin-bottom: 0.3rem;
 }
 
+/* ---------- Home: the public front door ---------- */
+.home {
+  display: grid;
+  gap: 2.6rem;
+}
+.hero {
+  max-width: 44rem;
+  padding-top: 1rem;
+}
+.hero .cap {
+  margin: 0 0 0.9rem;
+}
+.hero h1 {
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3rem);
+  letter-spacing: -0.035em;
+}
+.hero__lede {
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 38rem;
+  margin: 0;
+}
+.latest__count {
+  margin: 0;
+}
+/* The waking notice inside a section, not across the whole page. */
+.wake--inline {
+  min-height: 0;
+  justify-content: flex-start;
+  padding: 1.4rem 0;
+}
+.listing {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+.listing__side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.listing__side .key {
+  font-size: 0.85rem;
+  padding: 0.42rem 0.85rem;
+}
+.listing__level {
+  margin-left: 0;
+}
+.upsell h2 {
+  margin-bottom: 0.7rem;
+}
+.upsell__list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+  line-height: 1.5;
+}
+.upsell__list li::marker {
+  color: var(--signal);
+}
+
 @media (max-width: 520px) {
   .panel,
   .plate {
@@ -769,6 +836,9 @@ input[type="file"]::file-selector-button {
   }
   .job {
     padding: 1rem 1.1rem 1.1rem;
+  }
+  .listing {
+    flex-wrap: wrap;
   }
   .why__factor {
     grid-template-columns: 8.5rem minmax(0, 1fr);

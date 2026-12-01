@@ -272,6 +272,93 @@
         "title": "Latency",
         "type": "object"
       },
+      "ListingOut": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "posting_id": {
+            "format": "uuid",
+            "title": "Posting Id",
+            "type": "string"
+          },
+          "remote_scope": {
+            "title": "Remote Scope",
+            "type": "string"
+          },
+          "seniority": {
+            "title": "Seniority",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "posting_id",
+          "title",
+          "company",
+          "url",
+          "city",
+          "remote_scope",
+          "seniority",
+          "first_seen_at"
+        ],
+        "title": "ListingOut",
+        "type": "object"
+      },
+      "ListingsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListingOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refreshed At"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": ["items", "total", "refreshed_at"],
+        "title": "ListingsOut",
+        "type": "object"
+      },
       "LoginIn": {
         "additionalProperties": false,
         "properties": {
@@ -647,10 +734,16 @@
             "type": "string"
           },
           "invite_code": {
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Invite Code",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Code"
           },
           "password": {
             "maxLength": 128,
@@ -659,7 +752,7 @@
             "type": "string"
           }
         },
-        "required": ["email", "password", "full_name", "invite_code"],
+        "required": ["email", "password", "full_name"],
         "title": "RegisterIn",
         "type": "object"
       },
@@ -1248,6 +1341,49 @@
         },
         "summary": "Follow Link",
         "tags": ["feedback"]
+      }
+    },
+    "/api/v1/listings": {
+      "get": {
+        "operationId": "listings_api_v1_listings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listings",
+        "tags": ["listings"]
       }
     },
     "/api/v1/postings/{posting_id}/feedback": {

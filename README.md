@@ -6,29 +6,32 @@ postings a student in India can actually take, ranks them for each student with 
 score, learns from saves and dismissals, and emails a weekly digest with one-click links.
 Everything runs on free tiers.
 
-**Live:** https://shortlist.aswin23bcs12.workers.dev/ (sign-up needs an invite code).
+**Live:** https://shortlist.aswin23bcs12.workers.dev/. The home page lists the newest postings
+without an account; sign up (free, no invite) for the ranked feed. The free API host sleeps when
+idle, so the first visit can take about a minute to show postings.
 
 Phase 1 (this repository today) is the feed. Phase 2 adds a tool-calling agent to refine a
 search by chat.
 
 ## Screens
 
-Every posting gets a match readout, and **Why** opens the six ranking factors as meters. Light
-and dark follow the system setting. Captured from a local run with a demo account and real
-postings from the public boards.
+Visitors see the newest postings without an account. Signed in, every posting gets a match
+readout, and **Why** opens the six ranking factors as meters. Light and dark follow the system
+setting. Captured from a local run with a demo account and real postings from the public boards.
 
 <p align="center">
   <img src="docs/media/feed.gif" width="880" alt="Searching the feed for python backend intern, opening Why on the top posting and saving it">
 </p>
 
-| Sign up with an invite | Set up a profile, then see the feed |
+| Browse without an account, then sign up | Set up a profile, then see the feed |
 |---|---|
-| <img src="docs/media/register.gif" alt="Creating an account with an invite code"> | <img src="docs/media/profile.gif" alt="Choosing roles, levels, skills and cities, saving the profile and opening the feed"> |
+| <img src="docs/media/home.gif" alt="Scrolling the public home page's latest postings, then creating an account with no invite"> | <img src="docs/media/profile.gif" alt="Choosing roles, levels, skills and cities, saving the profile and opening the feed"> |
 | **Saved postings** | **Forgot password, then log in (dark)** |
 | <img src="docs/media/saved.gif" alt="Opening the saved list and removing a posting"> | <img src="docs/media/login.gif" alt="Requesting a reset link, logging in and opening Why on the first posting"> |
 
 | Page | Light | Dark |
 |---|---|---|
+| Home (no account) | <img src="docs/media/home-light.png" width="420" alt="Home page in light mode"> | <img src="docs/media/home-dark.png" width="420" alt="Home page in dark mode"> |
 | Feed, with Why open | <img src="docs/media/feed-light.png" width="420" alt="Feed in light mode"> | <img src="docs/media/feed-dark.png" width="420" alt="Feed in dark mode"> |
 | Saved | <img src="docs/media/saved-light.png" width="420" alt="Saved postings in light mode"> | <img src="docs/media/saved-dark.png" width="420" alt="Saved postings in dark mode"> |
 | Profile | <img src="docs/media/profile-light.png" width="420" alt="Profile form in light mode"> | <img src="docs/media/profile-dark.png" width="420" alt="Profile form in dark mode"> |
@@ -67,12 +70,12 @@ postings from the public boards.
                        ┌─────────────┴────────────┐
                        │ FastAPI on Render         │──── Groq: résumé → profile draft
                        │ feed · feedback · profile │
-                       │ auth · status             │
+                       │ auth · status · listings  │
                        └─────────────▲────────────┘
                                      │ /api/* proxied, same origin (no CORS)
                        ┌─────────────┴────────────┐
-                       │ React (Vite) on Cloudflare│  Feed · Saved · Profile
-                       │ Worker + static assets    │  (waits while Render wakes)
+                       │ React (Vite) on Cloudflare│  Home (public) · Feed · Saved
+                       │ Worker + static assets    │  · Profile (waits while Render wakes)
                        └──────────────────────────┘
 ```
 
@@ -88,6 +91,9 @@ postings from the public boards.
   recency, personal taste) weighted from `config/ranking.yaml`. No LLM on the request path.
 - **Personalisation:** each save or dismissal updates a Rocchio taste vector
   (mean(saved) − 0.5·mean(dismissed)), ramped in over the first 10 signals.
+- **Public home page:** `GET /api/v1/listings` gives the newest open, relevant roles (one per
+  role, no login, no ranking) with a total and the last refresh time, cacheable for 5 minutes.
+  The page shows at once and waits only for that list while Render wakes.
 
 ## Numbers so far
 
@@ -130,7 +136,6 @@ uv sync
 uv run alembic upgrade head
 uv run python -m app.cli seed-skills
 uv run python -m app.cli pipeline           # ingest all boards, extract, embed (a few minutes)
-uv run python -m app.cli invite-create      # prints an invite code
 uv run uvicorn app.main:app --reload        # API on :8000
 
 cd ../frontend                              # in a second terminal
@@ -138,7 +143,7 @@ npm ci
 npm run dev                                 # app on :5173, /api proxied to :8000
 ```
 
-Open `http://localhost:5173/register?invite=<code>`. Without `GEMINI_API_KEY` / `GROQ_API_KEY`
+Open `http://localhost:5173/` and create an account. Without `GEMINI_API_KEY` / `GROQ_API_KEY`
 in the environment, extraction uses rules alone and the résumé import is unavailable;
 everything else works.
 
@@ -174,12 +179,12 @@ Tests: `cd backend && uv run pytest` (integration tests need the database; set
 # Actions → Pipeline → Run workflow. Then:
 curl https://<pages-domain>/api/v1/status        # boards_ok >= 100, relevant_postings > 0
 cd backend
-uv run python -m app.cli invite-create --count 1 # with DATABASE_URL pointing at Neon
-uv run python -m scripts.smoke --base-url https://<pages-domain> --invite <code>   # exit 0
+uv run python -m scripts.smoke --base-url https://<pages-domain>   # exit 0
 ```
 
-The smoke script registers a throwaway account, saves a profile, loads the feed and the status
-page, then deletes the account. It spends one invite.
+The smoke script reads the public listings, registers a throwaway account, saves a profile,
+loads the feed and the status page, then deletes the account. If invites are required (below),
+pass `--invite <code>`; it spends that invite.
 
 ## Operations
 
@@ -187,8 +192,11 @@ page, then deletes the account. It spends one invite.
   freshness (first seen → searchable, p50), search latency p50/p95 and weekly digest save and
   dismiss rates. When a scheduled run fails, GitHub emails whoever last edited that workflow's
   schedule.
-- **Invite students:** `uv run python -m app.cli invite-create --count 10`, then share
-  `https://<pages-domain>/register?invite=<code>`.
+- **Sign-up is open.** To accept invite holders only (spam sign-ups, LLM quota running out),
+  set `REGISTRATION_REQUIRES_INVITE=true` on Render, then
+  `uv run python -m app.cli invite-create --count 10` and share
+  `https://<pages-domain>/register?invite=<code>`. Invite links keep working while sign-up is
+  open; the code is checked and spent.
 - **A board keeps failing:** it is disabled after 5 failed runs in a row. Fix or remove it in
   `sources/boards.yaml`; `uv run python -m app.cli check-boards` probes every board.
 - **Scheduled workflows stop after 60 days without commits.** GitHub disables cron workflows
@@ -217,7 +225,29 @@ page, then deletes the account. It spends one invite.
   the ranking; they are never shared.
 - **Deleting an account** (Profile → Delete account, or `DELETE /api/v1/users/me`) removes the
   profile, interactions, digest history and tokens with it.
-- Signup is invite-only, which also protects the free LLM quotas.
+- **Visitors without an account** load only the public listings; nothing about them is stored.
+- Signup is open and does not verify email addresses (see Known limits).
+
+## Known limits
+
+Not built yet, in rough order of risk:
+
+- **Email addresses are not verified.** With open sign-up, someone can register another
+  person's address. If they also save a profile, the weekly digest (on by default) goes to that
+  address. The owner can stop it only through "Forgot password" and the profile, because the
+  digest has no one-click unsubscribe. Next: verify the address before the first digest, and add
+  a signed unsubscribe link.
+- **No rate limits** on sign-up, log-in or résumé import. A burst of accounts could spend
+  Groq's daily cap for real students. Until there are limits (Cloudflare's Workers rate-limit
+  binding on `/api/v1/auth/*` and the résumé upload, or Turnstile on sign-up), the switch is
+  `REGISTRATION_REQUIRES_INVITE=true`.
+- **The public listings are not cached at Cloudflare's edge.** The home page shows at once, but
+  while Render sleeps a first visitor waits about a minute for the list. Next: a copy at the
+  edge (Workers cache, or a KV snapshot written after each pipeline run).
+- **The preview is one page of the 20 newest**, with no paging, search or filters; those need
+  an account.
+- **After a reload, the feed forgets which postings are saved** and offers Save again (the
+  Saved page is right).
 
 ## Attribution
 

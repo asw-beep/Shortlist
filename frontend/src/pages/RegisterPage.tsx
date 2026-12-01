@@ -1,7 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, unwrap } from "../api/client";
+import { ApiError } from "../api/problem";
 import { useAuth } from "../auth/AuthProvider";
 import { Field, FormError, SubmitButton, errorsByField, formValues } from "../components/Form";
 
@@ -9,18 +11,26 @@ export function RegisterPage() {
   const { logIn } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const inviteFromLink = params.get("invite") ?? "";
+  // Signup is open, so the invite field shows only for an invite link, or once the server
+  // says it needs one (REGISTRATION_REQUIRES_INVITE).
+  const [askForInvite, setAskForInvite] = useState(inviteFromLink !== "");
   const register = useMutation({
     mutationFn: async (values: Record<string, string>) => {
+      const invite = values.invite_code?.trim();
       const body = {
         email: values.email!,
         full_name: values.full_name!,
         password: values.password!,
-        invite_code: values.invite_code!.trim(),
+        ...(invite ? { invite_code: invite } : {}),
       };
       await unwrap(api.POST("/api/v1/auth/register", { body }));
       return logIn(body.email, body.password);
     },
     onSuccess: () => navigate("/profile", { replace: true }),
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "invite-required") setAskForInvite(true);
+    },
   });
   const errors = errorsByField(register.error);
 
@@ -32,17 +42,21 @@ export function RegisterPage() {
   return (
     <section className="panel panel--narrow">
       <h1>Create your account</h1>
-      <p className="muted">Shortlist is invite-only while it's small.</p>
+      <p className="muted">
+        Free. Next you'll set up a profile so the feed can rank postings for you.
+      </p>
       <form onSubmit={handleSubmit}>
         <FormError error={register.error} />
-        <Field
-          label="Invite code"
-          name="invite_code"
-          defaultValue={params.get("invite") ?? ""}
-          autoComplete="off"
-          required
-          error={errors.invite_code}
-        />
+        {askForInvite && (
+          <Field
+            label="Invite code"
+            name="invite_code"
+            defaultValue={inviteFromLink}
+            autoComplete="off"
+            required
+            error={errors.invite_code}
+          />
+        )}
         <Field
           label="Full name"
           name="full_name"

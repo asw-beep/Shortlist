@@ -1,6 +1,19 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { WakeGate } from "./WakeGate";
+import { ApiWakeProvider, WakeGate, useApiAwake } from "./WakeGate";
+
+/** The gate as the app mounts it: one provider polls, gates read it. */
+function Gated({ children }: { children: React.ReactNode }) {
+  return (
+    <ApiWakeProvider>
+      <WakeGate>{children}</WakeGate>
+    </ApiWakeProvider>
+  );
+}
+
+function AwakeFlag() {
+  return <p>{useApiAwake() ? "awake" : "asleep"}</p>;
+}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -17,9 +30,9 @@ test("WakeGate shows waking message until health is 200", async () => {
     .mockImplementation(async () => new Response("{}", { status: answers.shift() ?? 200 }));
 
   render(
-    <WakeGate>
+    <Gated>
       <p>The app</p>
-    </WakeGate>,
+    </Gated>,
   );
 
   expect(screen.getByRole("status")).toHaveTextContent(
@@ -41,12 +54,41 @@ test("WakeGate keeps polling when the network fails", async () => {
     .mockResolvedValue(new Response("{}", { status: 200 }));
 
   render(
-    <WakeGate>
+    <Gated>
       <p>The app</p>
-    </WakeGate>,
+    </Gated>,
   );
   await act(() => vi.advanceTimersByTimeAsync(3000));
 
   expect(screen.getByText("The app")).toBeInTheDocument();
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test("without a provider the API counts as awake, so pages and tests need no gate", () => {
+  render(<AwakeFlag />);
+  expect(screen.getByText("awake")).toBeInTheDocument();
+});
+
+test("one provider polls once for every gate under it", async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response("{}", { status: 200 }));
+
+  render(
+    <ApiWakeProvider>
+      <WakeGate>
+        <p>First</p>
+      </WakeGate>
+      <WakeGate>
+        <p>Second</p>
+      </WakeGate>
+      <AwakeFlag />
+    </ApiWakeProvider>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(0));
+
+  expect(screen.getByText("First")).toBeInTheDocument();
+  expect(screen.getByText("Second")).toBeInTheDocument();
+  expect(screen.getByText("awake")).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 const HEALTH_URL = "/api/v1/health";
 
+/** Without a provider (tests, a page rendered alone) the API counts as awake. */
+const ApiAwakeContext = createContext(true);
+
 /**
- * The free API host sleeps when idle and needs about a minute to wake. Until /health answers
- * 200, say so plainly instead of showing a page whose requests all hang.
+ * The free API host sleeps when idle and needs about a minute to wake. This polls /health
+ * until it answers 200 and tells everything below whether the API is awake. It never hides
+ * anything itself: pages that need the API wrap themselves in <WakeGate>, and the public home
+ * page shows at once and waits only for its own data.
  */
-export function WakeGate({
+export function ApiWakeProvider({
   children,
   intervalMs = 3000,
 }: {
@@ -39,13 +44,25 @@ export function WakeGate({
     };
   }, [awake, intervalMs]);
 
-  if (!awake) {
-    return (
-      <div className="wake" role="status">
-        <span className="wake__dot" aria-hidden="true" />
-        Waking the server, this takes about a minute…
-      </div>
-    );
-  }
-  return children;
+  return <ApiAwakeContext.Provider value={awake}>{children}</ApiAwakeContext.Provider>;
+}
+
+/** True once /health has answered 200 (and always true without an ApiWakeProvider). */
+export function useApiAwake(): boolean {
+  return useContext(ApiAwakeContext);
+}
+
+/** Says plainly that the server is waking, so the user isn't left on a page whose requests hang. */
+export function WakingNotice({ inline = false }: { inline?: boolean }) {
+  return (
+    <div className={inline ? "wake wake--inline" : "wake"} role="status">
+      <span className="wake__dot" aria-hidden="true" />
+      Waking the server, this takes about a minute…
+    </div>
+  );
+}
+
+/** Shows the waking notice instead of its children until the API is awake. */
+export function WakeGate({ children }: { children: ReactNode }) {
+  return useApiAwake() ? children : <WakingNotice />;
 }
